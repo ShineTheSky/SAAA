@@ -58,14 +58,19 @@ SAAA/
     ├── training.py              # FL training loop, defense dispatch, and per-round evaluation
     ├── experiment.py            # Entry point sweeping datasets, Non-IID levels, attacks, and defenses
     ├── attacks/
-    │   ├── saaa.py              # SAAA(IC) and SAAA(FC) closed-form subspace-aware attacks
+    │   ├── __init__.py          # Unified gradient-attack dispatcher
+    │   ├── labelflip.py         # Label-flipping (LF) data poisoning
+    │   ├── lie.py               # Little Is Enough (LIE) attack
     │   ├── sine.py              # Sine baseline attack
-    │   └── baselines.py         # LabelFlip, LIE, MinSum, MinMax, and attack dispatcher
+    │   └── saaa.py              # SAAA(IC) and SAAA(FC) closed-form subspace-aware attacks
     └── defenses/
-        ├── robust.py            # FedAvg (FA), MultiKrum (MK), DnC (DNC), Trimmed-Mean (TM)
+        ├── fedavg.py            # FedAvg (FA)
+        ├── multikrum.py         # MultiKrum (MK)
         ├── fltrust.py           # FLTrust (FT)
+        ├── dnc.py               # Divide-and-Conquer (DnC)
         ├── romoa.py             # Romoa (RM)
         ├── shieldfl.py          # ShieldFL (SFL)
+        ├── trimmed_mean.py      # Coordinate-wise Trimmed-Mean (TM)
         ├── fltc.py              # FLTC
         ├── flame.py             # FLAME (Appendix B)
         ├── freqfed.py           # FreqFed (Appendix B)
@@ -84,27 +89,25 @@ SAAA/
 | `'cifar10'` | CIFAR-10 | `SimpleCNN_Cifar` |
 
 ### Attacks (`ATTACK_METHODS`)
-| Config Key | Paper Name | Description |
-|---|---|---|
-| `'none'` | Benign | No attack baseline |
-| `'labelflip'` | LF | Label-flipping data poisoning |
-| `'lie'` | LIE | Little Is Enough (Baruch et al.) |
-| `'minsum'` | MS | Min-Sum optimization attack (Shejwalkar & Houmansadr) |
-| `'minmax'` | MM | Min-Max optimization attack (Shejwalkar & Houmansadr) |
-| `'sine'` | Sine | Cosine-constrained optimization attack |
-| `'SAAA'` | **SAAA(IC)** | **Ours (Incomplete Knowledge)** — uses independent reference set $\mathcal{D}_c$ |
-| `'SAAA_FC'` | **SAAA(FC)** | **Ours (Full Knowledge)** — aligns to the all-client mean update $\bar{g}_b$ |
+| Config Key | Paper Name | Module | Description |
+|---|---|---|---|
+| `'none'` | Benign | — | No attack baseline |
+| `'labelflip'` | LF | `saaa/attacks/labelflip.py` | Label-flipping data poisoning |
+| `'lie'` | LIE | `saaa/attacks/lie.py` | Little Is Enough (Baruch et al.) |
+| `'sine'` | Sine | `saaa/attacks/sine.py` | Cosine-constrained optimization attack |
+| `'SAAA'` | **SAAA(IC)** | `saaa/attacks/saaa.py` | **Ours (Incomplete Knowledge)** — uses attacker reference set $\mathcal{D}_c$ |
+| `'SAAA_FC'` | **SAAA(FC)** | `saaa/attacks/saaa.py` | **Ours (Full Knowledge)** — aligns to the all-client mean update $\bar{g}_b$ |
 
 ### Defenses (`defense_methods`) — All 11 Paper Defenses
 | Config Key | Paper Abbr. | Paper Section | Module |
 |---|---|---|---|
-| `'fedavg'` | FA | Main (Tables II–III) | `saaa/defenses/robust.py` |
-| `'multikrum'` | MK | Main (Tables II–III) | `saaa/defenses/robust.py` |
+| `'fedavg'` | FA | Main (Tables II–III) | `saaa/defenses/fedavg.py` |
+| `'multikrum'` | MK | Main (Tables II–III) | `saaa/defenses/multikrum.py` |
 | `'fltrust'` | FT | Main (Tables II–III) | `saaa/defenses/fltrust.py` |
-| `'DnC'` | DNC | Main (Tables II–III) | `saaa/defenses/robust.py` |
+| `'DnC'` | DNC | Main (Tables II–III) | `saaa/defenses/dnc.py` |
 | `'Romoa'` | RM | Main (Tables II–III) | `saaa/defenses/romoa.py` |
 | `'shieldfl'` | SFL | Main (Tables II–III) | `saaa/defenses/shieldfl.py` |
-| `'trimmed-mean'` | TM | Main (Tables II–III) | `saaa/defenses/robust.py` |
+| `'trimmed-mean'` | TM | Main (Tables II–III) | `saaa/defenses/trimmed_mean.py` |
 | `'fltc'` | FLTC | Main (Tables II–III) | `saaa/defenses/fltc.py` |
 | `'flame'` | FLAME | Appendix B | `saaa/defenses/flame.py` |
 | `'freqfed'` | FreqFed | Appendix B | `saaa/defenses/freqfed.py` |
@@ -128,7 +131,7 @@ SAAA/
 | $\alpha$ | Sigmoid steepness for layer-importance angle mapping | `ATTACK_PARAMS['saaa_sigmoid_scale']` | `10` |
 | $\beta$ | Sigmoid shift for layer-importance angle mapping | `ATTACK_PARAMS['saaa_sigmoid_shift']` | `0` |
 | $\delta$ | Uniform angular jitter range $[-\delta, +\delta]$ | `ATTACK_PARAMS['saaa_jitter_delta']` | `'pi/20'` |
-| $\gamma$ | Overlap ratio between attacker set $\mathcal{D}_c$ and server root $\mathcal{D}_s$ | `SAAA_OVERLAP_RATIOS` | `[0.0]` |
+| $\gamma$ | Overlap ratio between attacker set $\mathcal{D}_c$ and server root $\mathcal{D}_s$ | `SAAA_OVERLAP_RATIOS` | `[0.6]` |
 | $\lvert \mathcal{D}_c \rvert$ | Attacker reference dataset size (for `SAAA(IC)`) | `SAAA_QUANTITIES` | `[100]` |
 | $\lambda_{\text{ref}}$ | Distribution concentration of $\mathcal{D}_c$ (`1.0` = IID) | `SAAA_ALPHAS` | `[1.0]` |
 
@@ -141,7 +144,7 @@ Edit `saaa/config.py` according to the target experiment and run `python -m saaa
 1. **Main Comparative Evaluation (Tables II–III):**
    - Set `DataSet_Names = ['mnist', 'fmnist', 'cifar10']`
    - Set `NON_IID_ALPHAs = [1.0, 0.9, 0.5, 0.1]` and `P_FRACs = [0.2]` (or `[0.1, 0.2, 0.4]` for poisoning-ratio sweeps)
-   - Set `ATTACK_METHODS = ['none', 'labelflip', 'lie', 'minsum', 'minmax', 'sine', 'SAAA', 'SAAA_FC']`
+   - Set `ATTACK_METHODS = ['none', 'labelflip', 'lie', 'sine', 'SAAA', 'SAAA_FC']`
    - Keep the 8 default defenses active in `defense_methods`.
 
 2. **SAAA Hyperparameter Ablations (Tables IV–VI: $\alpha, \beta, \delta$):**
@@ -187,7 +190,7 @@ Each experiment appends a self-describing block to `fl_robustness_results.txt`:
 # N_ROUNDS: 50
 # LEARNING_RATE: 0.01
 # NON_IID_ALPHA: 1.0
-# SAAA_OVERLAP_RATIO: 0.0  SAAA_QUANTITY: 100  SAAA_ALPHA: 1.0
+# SAAA_OVERLAP_RATIO: 0.6  SAAA_QUANTITY: 100  SAAA_ALPHA: 1.0
 # SAAA params: sigmoid_scale=10, sigmoid_shift=0, jitter_delta=pi/20
 # -------------------------------------------
 FLTRUST,0.1000,0.1234,...,0.1500,total_attackers_counts: 50,ASR: 0.92

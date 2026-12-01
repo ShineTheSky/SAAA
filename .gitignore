@@ -1,0 +1,30 @@
+# Refactor backup and local-only experimental scripts
+saaa-refactor-84_pkcus/
+fed_pca_attack_mnist_cuda_multiattack_12.py
+fed_pca_attack_mnist_cuda_multiattack_mesas.py
+fed_pca_attack_mnist_cuda_multiattack_signflip.py
+
+# Excluded local baseline attack modules
+saaa/attacks/_utils.py
+saaa/attacks/minmax.py
+saaa/attacks/minsum.py
+
+# Datasets and generated experiment outputs
+data/
+fl_robustness_results.txt
+mesas_results/
+signflip_results/
+*.png
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
